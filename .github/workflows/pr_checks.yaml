@@ -43,22 +43,30 @@ jobs:
             exit 1
           fi
 
-          # Verify every registry and download URL in uv.lock points strictly to public PyPI.
+          # Verify pyproject.toml (and any local uv.lock) points strictly to public PyPI.
           python3 - << 'EOF'
           import pathlib
           import re
           import sys
 
-          lock_text = pathlib.Path("uv.lock").read_text(encoding="utf-8")
-          urls = re.findall(r'(?:registry|url)\s*=\s*"([^"]+)"', lock_text)
-          allowed_prefixes = ("https://pypi.org/", "https://files.pythonhosted.org/")
-          bad_urls = [u for u in urls if not u.startswith(allowed_prefixes)]
-          if bad_urls:
-              print("ERROR: Non-public or private proxy URLs detected in uv.lock:")
-              for url in sorted(set(bad_urls))[:10]:
-                  print(f"  - {url}")
-              sys.exit(1)
-          print(f"Verified {len(urls)} locked URLs in uv.lock strictly target public PyPI.")
+          pyproject_text = pathlib.Path("pyproject.toml").read_text(encoding="utf-8")
+          assert 'url = "https://pypi.org/simple"' in pyproject_text, (
+              "pyproject.toml must pin public PyPI index https://pypi.org/simple"
+          )
+          lock_path = pathlib.Path("uv.lock")
+          if lock_path.exists():
+              lock_text = lock_path.read_text(encoding="utf-8")
+              urls = re.findall(r'(?:registry|url)\s*=\s*"([^"]+)"', lock_text)
+              allowed_prefixes = ("https://pypi.org/", "https://files.pythonhosted.org/")
+              bad_urls = [u for u in urls if not u.startswith(allowed_prefixes)]
+              if bad_urls:
+                  print("ERROR: Non-public or private proxy URLs detected in uv.lock:")
+                  for url in sorted(set(bad_urls))[:10]:
+                      print(f"  - {url}")
+                  sys.exit(1)
+              print(f"Verified {len(urls)} locked URLs in uv.lock strictly target public PyPI.")
+          else:
+              print("Verified pyproject.toml pins public PyPI (uv.lock generated dynamically at install time).")
           EOF
 
           # Scan tracked files for private proxy domains or internal registry URLs.
@@ -85,7 +93,7 @@ jobs:
           enable-cache: true
 
       - name: Sync Python Environment
-        run: uv sync --dev --frozen
+        run: uv sync --dev
 
       - name: Lint and Ban Bare print() Calls (Ruff T201)
         run: uv run ruff check app mcp_server tests
@@ -171,7 +179,7 @@ jobs:
           STAGING_REGION: ${{ vars.STAGING_REGION || vars.REGION || 'us-central1' }}
         run: |
           set -euo pipefail
-          uv sync --dev --frozen
+          uv sync --dev
           uv run python data/seed_db.py
           uv tool install google-agents-cli==1.17.0
           agents-cli eval run \

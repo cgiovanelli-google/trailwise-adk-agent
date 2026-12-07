@@ -13,7 +13,7 @@ COPY ./skills ./skills
 COPY ./policies ./policies
 COPY ./data/seed_cascadia_parks.json ./data/seed_db.py ./data/
 
-RUN uv sync --frozen --no-dev \
+RUN uv sync --no-dev \
     && uv run python data/seed_db.py \
     && chown -R appuser:appuser /code
 

@@ -5,7 +5,7 @@ This repository contains **TrailWise**, a synthetic backcountry trip and permit 
 ## Synthetic Domain and Security Boundaries
 
 - Operate strictly within the fictional **Cascadia Synthetic Parks** domain (`Cedar Ridge Wilderness`, `Misty Pine Loop`, and `Granite Tarn Basin`), using RFC 2606 example emails (`alex.rivera@example.com`), fictional 555-01xx telephone numbers (`555-014-8821`), and synthetic codes (`CR-SYN-4092`).
-- Keep `pyproject.toml` pinned to public PyPI (`[[tool.uv.index]]` pointing to `https://pypi.org/simple`) so `uv.lock` contains only `pypi.org` and `files.pythonhosted.org` URLs.
+- Keep `pyproject.toml` pinned to public PyPI (`[[tool.uv.index]]` pointing to `https://pypi.org/simple`) so local `uv sync` installs strictly from `pypi.org` and `files.pythonhosted.org`.
 - Never commit `.env`, service account JSON keys, private key files, Terraform state files, or local SQLite database files.
 - Never hardcode API keys or secrets. Use `app/security/secrets.py` (`SecretProvider`), which restricts local environment fallback to `APP_ENV=local` and requires Google Cloud Secret Manager in non-local environments.
 
@@ -23,8 +23,8 @@ This repository contains **TrailWise**, a synthetic backcountry trip and permit 
 ## Standard Local Commands
 
 ```bash
-# Install dependencies strictly from public PyPI lockfile
-uv sync --frozen --dev
+# Install dependencies strictly from public PyPI
+uv sync --dev
 
 # Seed deterministic synthetic Cascadia Synthetic Parks SQLite database
 uv run python data/seed_db.py

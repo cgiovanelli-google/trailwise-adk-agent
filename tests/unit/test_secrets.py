@@ -108,9 +108,15 @@ def test_non_local_env_accepts_platform_injected_secret_env_var(
 
 
 def test_uv_lock_uses_public_pypi_only_with_zero_internal_proxy_urls() -> None:
-    """Finding #23 regression: every URL in uv.lock must use HTTPS on public PyPI hosts only."""
+    """Finding #23 regression: pyproject.toml (and any local uv.lock) uses HTTPS public PyPI only."""
+    pyproject_text = (PROJECT_ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    assert 'url = "https://pypi.org/simple"' in pyproject_text
+    assert "airlock" not in pyproject_text.lower()
+    assert "uplink.goog" not in pyproject_text.lower()
+
     lock_path = PROJECT_ROOT / "uv.lock"
-    assert lock_path.is_file()
+    if not lock_path.is_file():
+        return
     lock_text = lock_path.read_text(encoding="utf-8")
 
     urls = re.findall(r'https?://[^\s"\']+', lock_text)

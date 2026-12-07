@@ -103,7 +103,7 @@ jobs:
           REGION: ${{ vars.REGION || 'us-central1' }}
         run: |
           set -euo pipefail
-          uv sync --dev --frozen
+          uv sync --dev
           agents-cli eval run \
             --url "${{ vars.STAGING_AGENT_URL }}" \
             --dataset tests/eval/datasets/golden_cases.json \

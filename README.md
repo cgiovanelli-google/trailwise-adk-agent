@@ -2,7 +2,7 @@
 
 **TrailWise** is an open-source multi-agent backcountry trip planner and wilderness permit concierge built with **Google ADK in Python** (`google-adk >= 2.14.1`, Python `>= 3.11`) and **google-agents-cli 1.17.0**.
 
-All parks, trails, advisories, quotas, fees, confirmation codes, and hiker profiles in this repository belong strictly to the fictional **Cascadia Synthetic Parks** domain (`Cedar Ridge Wilderness`, `Misty Pine Loop`, and `Granite Tarn Basin`). The repository contains zero proprietary code, production data, private URLs, or credentials, and `uv.lock` resolves strictly against public PyPI (`https://pypi.org/simple`).
+All parks, trails, advisories, quotas, fees, confirmation codes, and hiker profiles in this repository belong strictly to the fictional **Cascadia Synthetic Parks** domain (`Cedar Ridge Wilderness`, `Misty Pine Loop`, and `Granite Tarn Basin`). The repository contains zero proprietary code, production data, private URLs, or credentials, and `pyproject.toml` pins dependency resolution strictly to public PyPI (`https://pypi.org/simple`).
 
 ---
 
@@ -62,7 +62,6 @@ trailwise-adk-agent/
 ├── README.md
 ├── AGENTS.md
 ├── pyproject.toml
-├── uv.lock
 ├── agents-cli-manifest.yaml
 ├── Dockerfile
 ├── .env.example
@@ -121,7 +120,7 @@ Prerequisites: Python `3.11` to `3.13`, `uv`, and optionally `google-agents-cli 
 
 ```bash
 # 1. Install runtime and development dependencies from public PyPI
-uv sync --frozen --dev
+uv sync --dev
 
 # 2. Seed the deterministic synthetic Cascadia Synthetic Parks SQLite database
 uv run python data/seed_db.py
