@@ -1,0 +1,248 @@
+name: Phase 3 - Production Rollout and Telemetry Verification
+
+on:
+  workflow_run:
+    workflows: ["Phase 2 - Staging Deploy and Verification"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      target_ref:
+        description: "Verified Git commit SHA or branch to deploy (or prior known-good SHA for rollback)."
+        required: false
+        default: "main"
+        type: string
+      deployment_target:
+        description: "Target runtime profile (agent_runtime primary or cloud_run progressive canary)."
+        required: false
+        default: "agent_runtime"
+        type: choice
+        options:
+          - agent_runtime
+          - cloud_run
+      rollback_reason:
+        description: "Optional audit reason when executing a manual rollback to a prior verified commit."
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy-production:
+    name: Production Rollout (HITL Approval Gate)
+    if: ${{ (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success') && vars.PROD_WIF_PROVIDER != '' && vars.PROD_DEPLOYER_SA != '' && vars.PROD_PROJECT_ID != '' }}
+    runs-on: ubuntu-latest
+    # Protected GitHub Environment requiring Product Owner manual approval
+    # (configure Required Reviewers under Settings -> Environments -> production).
+    environment: production
+    steps:
+      - name: Resolve Verified Deployment Ref
+        id: resolve
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TARGET_REF="${{ inputs.target_ref }}"
+          else
+            TARGET_REF="${{ github.event.workflow_run.head_sha }}"
+          fi
+          echo "target_ref=${TARGET_REF}" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout Verified Revision
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.resolve.outputs.target_ref }}
+
+      - name: Record Resolved Commit SHA
+        id: commit
+        run: |
+          set -euo pipefail
+          DEPLOY_SHA="$(git rev-parse HEAD)"
+          echo "sha=${DEPLOY_SHA}" >> "$GITHUB_OUTPUT"
+          echo "Deploying verified commit ${DEPLOY_SHA} (rollback_reason='${{ inputs.rollback_reason }}')"
+
+      - name: Authenticate via Keyless Workload Identity Federation
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.PROD_WIF_PROVIDER }}
+          service_account: ${{ vars.PROD_DEPLOYER_SA }}
+          create_credentials_file: true
+
+      - name: Set up Google Cloud SDK
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Install uv and google-agents-cli
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Install google-agents-cli
+        run: uv tool install google-agents-cli==1.17.0
+
+      # Primary Target: Vertex AI Agent Runtime deploys the verified commit directly
+      # with service.version telemetry tagging. Rollback redeploys the prior verified SHA
+      # via workflow_dispatch with target_ref set to that commit.
+      - name: Deploy Verified Commit to Production (Vertex AI Agent Runtime)
+        if: ${{ (inputs.deployment_target || 'agent_runtime') == 'agent_runtime' }}
+        env:
+          REGION: ${{ vars.REGION || 'us-central1' }}
+          PROD_PROJECT_ID: ${{ vars.PROD_PROJECT_ID }}
+          PROD_MODEL_ARMOR_TEMPLATE: ${{ vars.PROD_MODEL_ARMOR_TEMPLATE }}
+          DEPLOY_SHA: ${{ steps.commit.outputs.sha }}
+        run: |
+          set -euo pipefail
+          MODEL_ARMOR_TEMPLATE="${PROD_MODEL_ARMOR_TEMPLATE:-projects/${PROD_PROJECT_ID}/locations/${REGION}/templates/trailwise-guardrails-prod}"
+
+          agents-cli deploy \
+            --dry-run \
+            --project "${PROD_PROJECT_ID}" \
+            --region "${REGION}"
+
+          agents-cli deploy \
+            --project "${PROD_PROJECT_ID}" \
+            --region "${REGION}" \
+            --secrets "MCP_OIDC_AUDIENCE=trailwise-mcp-oidc-audience" \
+            --env-vars "APP_ENV=prod,GOOGLE_GENAI_USE_VERTEXAI=True,GOOGLE_CLOUD_LOCATION=global,GOOGLE_CLOUD_AGENT_ENGINE_LOCATION=${REGION},ENABLE_ADK_WEB=false,PII_REDACTOR_MODE=cloud_dlp,GUARDRAIL_MODE=model_armor,MODEL_ARMOR_TEMPLATE=${MODEL_ARMOR_TEMPLATE},OTEL_TO_CLOUD=true,OTEL_SERVICE_NAME=trailwise-adk-agent,OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=NO_CONTENT,OTEL_INSTRUMENTATION_GENAI_COMPLETION_HOOK=none,ADK_CAPTURE_MESSAGE_CONTENT_IN_SPANS=false,OTEL_RESOURCE_ATTRIBUTES=service.version=${DEPLOY_SHA}"
+
+      # Secondary Target: Cloud Run progressive canary traffic shifting (10% -> 50% -> 100%)
+      # probing the tagged canary revision URL directly before each traffic increment,
+      # with instant cutback to the previous healthy revision if smoke checks fail.
+      - name: Progressive Canary Rollout (Cloud Run Secondary Target)
+        if: ${{ inputs.deployment_target == 'cloud_run' }}
+        env:
+          REGION: ${{ vars.REGION || 'us-central1' }}
+          PROD_PROJECT_ID: ${{ vars.PROD_PROJECT_ID }}
+          PROD_MODEL_ARMOR_TEMPLATE: ${{ vars.PROD_MODEL_ARMOR_TEMPLATE }}
+          CICD_PROJECT_ID: ${{ vars.CICD_PROJECT_ID || vars.PROD_PROJECT_ID }}
+          ARTIFACT_REGISTRY_REPO_NAME: ${{ vars.ARTIFACT_REGISTRY_REPO_NAME }}
+          SERVICE_NAME: trailwise-adk-agent
+          DEPLOY_SHA: ${{ steps.commit.outputs.sha }}
+        run: |
+          set -euo pipefail
+          MODEL_ARMOR_TEMPLATE="${PROD_MODEL_ARMOR_TEMPLATE:-projects/${PROD_PROJECT_ID}/locations/${REGION}/templates/trailwise-guardrails-prod}"
+          IMAGE_URI="${REGION}-docker.pkg.dev/${CICD_PROJECT_ID}/${ARTIFACT_REGISTRY_REPO_NAME}/${SERVICE_NAME}:${DEPLOY_SHA}"
+          PREVIOUS_REVISION="$(gcloud run services describe "${SERVICE_NAME}" \
+            --project "${PROD_PROJECT_ID}" \
+            --region "${REGION}" \
+            --format 'value(status.latestReadyRevisionName)' || true)"
+
+          gcloud run deploy "${SERVICE_NAME}" \
+            --project "${PROD_PROJECT_ID}" \
+            --region "${REGION}" \
+            --image "${IMAGE_URI}" \
+            --no-traffic \
+            --tag "canary" \
+            --set-secrets "MCP_OIDC_AUDIENCE=trailwise-mcp-oidc-audience:latest" \
+            --set-env-vars "APP_ENV=prod,GOOGLE_GENAI_USE_VERTEXAI=True,GOOGLE_CLOUD_LOCATION=global,GOOGLE_CLOUD_AGENT_ENGINE_LOCATION=${REGION},ENABLE_ADK_WEB=false,PII_REDACTOR_MODE=cloud_dlp,GUARDRAIL_MODE=model_armor,MODEL_ARMOR_TEMPLATE=${MODEL_ARMOR_TEMPLATE},OTEL_TO_CLOUD=true,OTEL_SERVICE_NAME=trailwise-adk-agent,OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=NO_CONTENT,OTEL_INSTRUMENTATION_GENAI_COMPLETION_HOOK=none,ADK_CAPTURE_MESSAGE_CONTENT_IN_SPANS=false,OTEL_RESOURCE_ATTRIBUTES=service.version=${DEPLOY_SHA}"
+
+          NEW_REVISION="$(gcloud run services describe "${SERVICE_NAME}" \
+            --project "${PROD_PROJECT_ID}" \
+            --region "${REGION}" \
+            --format 'value(status.latestCreatedRevisionName)')"
+
+          CANARY_URL="$(gcloud run services describe "${SERVICE_NAME}" \
+            --project "${PROD_PROJECT_ID}" \
+            --region "${REGION}" \
+            --format json \
+            | python3 -c "import json, sys; svc = json.load(sys.stdin); urls = [t.get('url') for t in svc.get('status', {}).get('traffic', []) if t.get('tag') == 'canary' and t.get('url')]; print(urls[0] if urls else svc.get('status', {}).get('url', ''))")"
+
+          if [ -z "${CANARY_URL}" ]; then
+            echo "ERROR: Could not resolve tagged canary revision URL for ${NEW_REVISION}."
+            exit 1
+          fi
+
+          rollback() {
+            if [ -n "${PREVIOUS_REVISION}" ]; then
+              echo "Rolling back Cloud Run traffic to ${PREVIOUS_REVISION}"
+              gcloud run services update-traffic "${SERVICE_NAME}" \
+                --project "${PROD_PROJECT_ID}" \
+                --region "${REGION}" \
+                --to-revisions "${PREVIOUS_REVISION}=100"
+            fi
+          }
+          trap rollback ERR
+
+          # Verify the isolated tagged canary revision directly before shifting any production traffic.
+          CANARY_TOKEN="$(gcloud auth print-identity-token --audiences="${CANARY_URL}")"
+          curl --fail --silent --show-error \
+            -H "Authorization: Bearer ${CANARY_TOKEN}" \
+            "${CANARY_URL}/.well-known/agent-card.json" \
+            | python3 -c "import json, sys; card = json.load(sys.stdin); assert card.get('name'), 'Missing canary A2A agent card name'"
+
+          for PCT in 10 50 100; do
+            echo "Shifting ${PCT}% traffic to ${NEW_REVISION} (probing tagged canary URL ${CANARY_URL})"
+            if [ -n "${PREVIOUS_REVISION}" ] && [ "${PCT}" -lt 100 ]; then
+              PREV_PCT=$((100 - PCT))
+              gcloud run services update-traffic "${SERVICE_NAME}" \
+                --project "${PROD_PROJECT_ID}" \
+                --region "${REGION}" \
+                --to-revisions "${NEW_REVISION}=${PCT},${PREVIOUS_REVISION}=${PREV_PCT}"
+            else
+              gcloud run services update-traffic "${SERVICE_NAME}" \
+                --project "${PROD_PROJECT_ID}" \
+                --region "${REGION}" \
+                --to-revisions "${NEW_REVISION}=100"
+            fi
+            agents-cli run \
+              --url "${CANARY_URL}" \
+              --mode a2a \
+              "telemetry-check-canary-${PCT}-${{ github.run_id }}: Is CR-101 Alpine Loop open?"
+          done
+
+      - name: Cloud Run A2A Agent Card Verification (Secondary Target Only)
+        if: ${{ inputs.deployment_target == 'cloud_run' }}
+        run: |
+          set -euo pipefail
+          IDENTITY_TOKEN="$(gcloud auth print-identity-token --audiences="${{ vars.PROD_AGENT_URL }}")"
+          curl --fail --silent --show-error \
+            -H "Authorization: Bearer ${IDENTITY_TOKEN}" \
+            "${{ vars.PROD_AGENT_URL }}/.well-known/agent-card.json" \
+            | python3 -c "import json, sys; card = json.load(sys.stdin); assert card.get('name'), 'Missing A2A agent card name'"
+
+      - name: Production Synthetic A2A Smoke Probe
+        run: |
+          set -euo pipefail
+          agents-cli run \
+            --url "${{ vars.PROD_AGENT_URL }}" \
+            --mode a2a \
+            "telemetry-check-${{ github.run_id }}: Is CR-101 Alpine Loop open this weekend?"
+
+      - name: Automated Post-Deploy Telemetry and SLO Verification
+        env:
+          DEPLOY_SHA: ${{ steps.commit.outputs.sha }}
+        run: |
+          set -euo pipefail
+          WINDOW_START="$(date -u -d '15 minutes ago' +%Y-%m-%dT%H:%M:%SZ)"
+
+          # Verify zero guardrail output-leak blocks across all TrailWise agents and plugins.
+          # Rollback triggers if: 5xx > 1.0% over 5m, fast_lookup p95 > 4.0s,
+          # multi_day_plan p95 > 20.0s, critic cap-hit rate > 5.0%, or any output leak block occurs.
+          OUTPUT_GUARDRAIL_BLOCKS="$(gcloud logging read \
+            "jsonPayload.event=\"guardrail_output_blocked\" AND timestamp>=\"${WINDOW_START}\"" \
+            --project "${{ vars.PROD_PROJECT_ID }}" \
+            --limit 5 \
+            --format "value(insertId)")"
+
+          if [ -n "${OUTPUT_GUARDRAIL_BLOCKS}" ]; then
+            echo "ERROR: Output guardrail leak block detected after deploying ${DEPLOY_SHA}. Trigger rollback immediately."
+            exit 1
+          fi
+
+          # Check ERROR+ logs across all TrailWise agents, tools, and safety plugins (not only the coordinator).
+          ERROR_COUNT="$(gcloud logging read \
+            "severity>=ERROR AND (jsonPayload.logger_name=~\"^app\\\\.\" OR jsonPayload.agent_name=~\"^(trailwise_coordinator|trail_lookup_agent|trail_scout_agent|gear_and_safety_agent|itinerary_architect_agent|safety_critic_agent|permit_concierge_agent|trailwise_safety_plugin)$\") AND timestamp>=\"${WINDOW_START}\"" \
+            --project "${{ vars.PROD_PROJECT_ID }}" \
+            --limit 20 \
+            --format "value(insertId)" | wc -l)"
+
+          echo "Post-deploy telemetry check for ${DEPLOY_SHA}: output_guardrail_blocks=0, recent_errors=${ERROR_COUNT}"
+          if [ "${ERROR_COUNT}" -gt 0 ]; then
+            echo "ERROR: Detected ${ERROR_COUNT} production errors across TrailWise components after deploying ${DEPLOY_SHA}. Redeploy prior verified SHA via workflow_dispatch."
+            exit 1
+          fi

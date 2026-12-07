@@ -1,0 +1,21 @@
+name: "trailwise-adk-agent"
+acli_version: "1.17.0"
+agent_directory: "app"
+region: "us-central1"
+base_template: "adk_python"
+generated_at: "2026-05-15T00:00:00+00:00"
+language: "python"
+framework: "google-adk"
+create_params:
+  root_agent_name: "trailwise_coordinator"
+  app_name: "app"
+  deployment_target: "agent_runtime"
+  session_type: "in_memory"
+  cicd_runner: "github_actions"
+  is_a2a: true
+  agent_gateway: false
+  agent_guidance_filename: "AGENTS.md"
+  agent_runtime:
+    identity_default: "agent_identity"
+  cloud_run:
+    identity_default: "agent_identity"

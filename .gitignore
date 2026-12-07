@@ -1,0 +1,71 @@
+# Byte-compiled and cache files
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Packaging and build outputs
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# Virtual environments
+.venv/
+.venv*
+/venv/
+/env/
+/ENV/
+
+# Secrets and local environment files (never commit populated .env files)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*-key.json
+credentials*.json
+deployment_metadata.json
+deployment_metadata.json.lock
+
+# Local synthetic SQLite databases and runtime artifacts
+data/*.db
+data/*.db-wal
+data/*.db-shm
+*.sqlite
+*.sqlite3
+artifacts/
+.adk/
+.google-agents-cli/
+.agents-cli-scripts/
+.saved_chats/
+.persist_vector_store/
+
+# Test, lint, and typecheck caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.ty/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+*.log
+
+# Terraform local state and plugin caches
+.terraform/
+.terraform.lock.hcl
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+crash.log
+override.tf
+override.tf.json
+
+# OS and editor metadata
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/settings.json

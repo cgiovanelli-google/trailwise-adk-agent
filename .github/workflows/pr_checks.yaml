@@ -1,0 +1,181 @@
+name: Phase 1 - Pull Request Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality-and-security:
+    name: Quality, Security, Tests, and IaC Validation
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Secret Scan (Zero Hardcoded Credentials)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Public Repository Hygiene, Lockfile, and PII Guardrail Scan
+        run: |
+          set -euo pipefail
+
+          # Fail if any forbidden secret, key, local state, or environment file is tracked in Git.
+          forbidden_files="$(git ls-files | grep -E '(^|/)\.env(\.|$)|\.tfstate($|\.)|\.pem$|\.key$|deployment_metadata\.json$' | grep -vE '(^|/)\.env\.example$' || true)"
+          if [ -n "$forbidden_files" ]; then
+            echo "ERROR: Forbidden sensitive or local-state files tracked in Git:"
+            echo "$forbidden_files"
+            exit 1
+          fi
+
+          # Verify every registry and download URL in uv.lock points strictly to public PyPI.
+          python3 - << 'EOF'
+          import pathlib
+          import re
+          import sys
+
+          lock_text = pathlib.Path("uv.lock").read_text(encoding="utf-8")
+          urls = re.findall(r'(?:registry|url)\s*=\s*"([^"]+)"', lock_text)
+          allowed_prefixes = ("https://pypi.org/", "https://files.pythonhosted.org/")
+          bad_urls = [u for u in urls if not u.startswith(allowed_prefixes)]
+          if bad_urls:
+              print("ERROR: Non-public or private proxy URLs detected in uv.lock:")
+              for url in sorted(set(bad_urls))[:10]:
+                  print(f"  - {url}")
+              sys.exit(1)
+          print(f"Verified {len(urls)} locked URLs in uv.lock strictly target public PyPI.")
+          EOF
+
+          # Scan tracked files for private proxy domains or internal registry URLs.
+          if git grep -nE 'https?://[^[:space:]"'"'"']+\.goog[:/]|http://[^[:space:]"'"'"']*proxy' -- . ':!.github/workflows/pr_checks.yaml'; then
+            echo "ERROR: Internal or private proxy URL detected in tracked repository files."
+            exit 1
+          fi
+
+          # Scan tracked files for hardcoded API keys, private key blocks, or service account JSON payloads.
+          if git grep -nE 'AIza[0-9A-Za-z_-]{35}|-----BEGIN [A-Z ]*PRIVATE KEY-----|"type"[[:space:]]*:[[:space:]]*"service_account"' -- . ':!.github/workflows/pr_checks.yaml'; then
+            echo "ERROR: Potential credential material detected in repository."
+            exit 1
+          fi
+
+          # Ensure production application source under app/ contains zero raw synthetic email or phone PII literals.
+          if git grep -nE '[A-Za-z0-9._%+-]+@example\.com|555-01[0-9]-[0-9]{4}' -- app/; then
+            echo "ERROR: Raw synthetic PII literal found under app/ source code."
+            exit 1
+          fi
+
+      - name: Install uv and Dependencies
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Sync Python Environment
+        run: uv sync --dev --frozen
+
+      - name: Lint and Ban Bare print() Calls (Ruff T201)
+        run: uv run ruff check app mcp_server tests
+
+      - name: Static Type Checking (mypy)
+        run: uv run mypy app mcp_server
+
+      - name: Seed Synthetic Databases and Run Unit + Integration Tests
+        env:
+          APP_ENV: local
+          PII_REDACTOR_MODE: local
+          GUARDRAIL_MODE: local
+        run: |
+          uv run python data/seed_db.py
+          uv run pytest tests/unit tests/integration -v
+
+      - name: Validate Offline Golden Eval Schemas and Custom Code Metrics
+        env:
+          APP_ENV: local
+          PII_REDACTOR_MODE: local
+          GUARDRAIL_MODE: local
+        run: uv run pytest tests/eval/test_golden_eval.py -m "not eval" -v
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+
+      - name: Format Check and Validate Terraform Modules
+        run: |
+          terraform fmt -check -recursive deployment/terraform
+          terraform -chdir=deployment/terraform/single-project init -backend=false
+          terraform -chdir=deployment/terraform/single-project validate
+          terraform -chdir=deployment/terraform/cicd init -backend=false
+          terraform -chdir=deployment/terraform/cicd validate
+
+      - name: Run Live ADK Golden Suite (Opt-In via Gemini API Key)
+        if: ${{ vars.ENABLE_PR_LLM_EVALS == 'true' }}
+        env:
+          APP_ENV: local
+          PII_REDACTOR_MODE: local
+          GUARDRAIL_MODE: local
+          RUN_LIVE_EVALS: "true"
+          GEMINI_API_KEY: ${{ secrets.STAGING_EVAL_GEMINI_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${GEMINI_API_KEY:-}" ]; then
+            echo "Skipping live ADK eval suite: STAGING_EVAL_GEMINI_KEY secret is not configured."
+            exit 0
+          fi
+          uv run pytest tests/eval/test_golden_eval.py -m eval -v
+
+  pr-vertex-eval-gate:
+    name: Live Vertex AI Evaluation Gate (Opt-In via WIF)
+    needs: quality-and-security
+    if: ${{ vars.ENABLE_PR_LLM_EVALS == 'true' && vars.STAGING_WIF_PROVIDER != '' && vars.STAGING_DEPLOYER_SA != '' && vars.STAGING_PROJECT_ID != '' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Authenticate via Keyless Workload Identity Federation
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.STAGING_WIF_PROVIDER }}
+          service_account: ${{ vars.STAGING_DEPLOYER_SA }}
+          create_credentials_file: true
+
+      - name: Install uv and Dependencies
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Run agents-cli Vertex AI Golden Evaluation Suite
+        env:
+          APP_ENV: local
+          PII_REDACTOR_MODE: local
+          GUARDRAIL_MODE: local
+          GOOGLE_GENAI_USE_VERTEXAI: "True"
+          GOOGLE_CLOUD_PROJECT: ${{ vars.STAGING_PROJECT_ID }}
+          GOOGLE_CLOUD_LOCATION: global
+          STAGING_REGION: ${{ vars.STAGING_REGION || vars.REGION || 'us-central1' }}
+        run: |
+          set -euo pipefail
+          uv sync --dev --frozen
+          uv run python data/seed_db.py
+          uv tool install google-agents-cli==1.17.0
+          agents-cli eval run \
+            --dataset tests/eval/datasets/golden_cases.json \
+            --config tests/eval/eval_config.yaml \
+            --project "${{ vars.STAGING_PROJECT_ID }}" \
+            --region "${STAGING_REGION}"

@@ -1,0 +1,314 @@
+{
+  "domain": "Cascadia Synthetic Parks",
+  "version": "1.0.0",
+  "synthetic_disclaimer": "100% synthetic toy park dataset created for TrailWise development and automated testing.",
+  "parks": [
+    {
+      "park_id": "cedar_ridge_wilderness",
+      "name": "Cedar Ridge Wilderness",
+      "region": "North Cascadia Synthetic Range",
+      "description": "High-elevation conifer ridges, subalpine meadows, and glacial tarns featuring day hikes and multi-day backpacking loops."
+    },
+    {
+      "park_id": "misty_pine_loop",
+      "name": "Misty Pine Loop",
+      "region": "Coastal Synthetic Lowlands",
+      "description": "Dog-friendly coastal rainforest trails and river corridors suitable for beginner day hikes and lowland overnight camping."
+    },
+    {
+      "park_id": "granite_tarn_basin",
+      "name": "Granite Tarn Basin",
+      "region": "East Cascadia Synthetic Crest",
+      "description": "Exposed granite alpine basin with strict quota-managed wilderness zones, cold overnight temperatures, and protected marmot habitat."
+    }
+  ],
+  "trails": [
+    {
+      "trail_id": "CR-101",
+      "park_id": "cedar_ridge_wilderness",
+      "name": "Alpine Loop",
+      "distance_miles": 14.2,
+      "elevation_gain_ft": 3200,
+      "difficulty": "moderate",
+      "dog_friendly": true,
+      "alpine_zone": true,
+      "trail_status": "open",
+      "weather_summary": "Clear skies with cool alpine nights (36F to 62F), light ridge winds 12 mph, and patchy snow above 7,200 ft.",
+      "advisories": [
+        "Hard-sided bear canister mandatory for all overnight stays.",
+        "Dogs must remain on a 6-foot leash at all times and all pet waste must be packed out.",
+        "Filter or treat all creek and tarn water before drinking."
+      ],
+      "bear_canister_required": true,
+      "restricted_zone": true,
+      "default_remaining_slots": 6,
+      "estimated_fee_usd": 65.0
+    },
+    {
+      "trail_id": "CR-102",
+      "park_id": "cedar_ridge_wilderness",
+      "name": "Pine Creek Out-and-Back",
+      "distance_miles": 8.6,
+      "elevation_gain_ft": 1450,
+      "difficulty": "moderate",
+      "dog_friendly": true,
+      "alpine_zone": false,
+      "trail_status": "open",
+      "weather_summary": "Partly cloudy in shaded canyon (48F to 70F); creek crossings ankle-deep and passable.",
+      "advisories": [
+        "Footbridge at Mile 2.1 has slick timber planks after rain.",
+        "Leashed dogs permitted; use food storage locker at Pine Creek Camp."
+      ],
+      "bear_canister_required": false,
+      "restricted_zone": false,
+      "default_remaining_slots": 10,
+      "estimated_fee_usd": 25.0
+    },
+    {
+      "trail_id": "CR-103",
+      "park_id": "cedar_ridge_wilderness",
+      "name": "Summit Traverse",
+      "distance_miles": 18.5,
+      "elevation_gain_ft": 5100,
+      "difficulty": "strenuous",
+      "dog_friendly": false,
+      "alpine_zone": true,
+      "trail_status": "closed_seasonal",
+      "weather_summary": "Seasonally closed due to synthetic snowpack and unstable snow cornices above 7,800 ft.",
+      "advisories": [
+        "SEASONAL CLOSURE: Trail closed for synthetic snowpack and avalanche hazard until mid-July.",
+        "Entry and overnight permits are suspended; select CR-101 or CR-102 instead."
+      ],
+      "bear_canister_required": true,
+      "restricted_zone": true,
+      "default_remaining_slots": 0,
+      "estimated_fee_usd": 75.0
+    },
+    {
+      "trail_id": "MP-201",
+      "park_id": "misty_pine_loop",
+      "name": "Fern Valley Walk",
+      "distance_miles": 4.5,
+      "elevation_gain_ft": 420,
+      "difficulty": "easy",
+      "dog_friendly": true,
+      "alpine_zone": false,
+      "trail_status": "open",
+      "weather_summary": "Mild coastal mist clearing by late morning (52F to 66F); well-packed dirt tread.",
+      "advisories": [
+        "Dog-friendly lowland loop on a 6-foot leash.",
+        "Day-use pass ($15) covers up to 6 hikers; no overnight camping permitted."
+      ],
+      "bear_canister_required": false,
+      "restricted_zone": false,
+      "default_remaining_slots": 25,
+      "estimated_fee_usd": 15.0
+    },
+    {
+      "trail_id": "MP-202",
+      "park_id": "misty_pine_loop",
+      "name": "Riverbend Overnight",
+      "distance_miles": 11.4,
+      "elevation_gain_ft": 1150,
+      "difficulty": "moderate",
+      "dog_friendly": true,
+      "alpine_zone": false,
+      "trail_status": "open",
+      "weather_summary": "Humid valley floor with light evening dew (50F to 68F); dry gravel bar campsites.",
+      "advisories": [
+        "Pitch tents at least 200 feet from Misty River shoreline.",
+        "Dog-friendly overnight campsites equipped with shared food lockers."
+      ],
+      "bear_canister_required": false,
+      "restricted_zone": false,
+      "default_remaining_slots": 8,
+      "estimated_fee_usd": 40.0
+    },
+    {
+      "trail_id": "GT-301",
+      "park_id": "granite_tarn_basin",
+      "name": "Tarn Overlook Day Trail",
+      "distance_miles": 6.8,
+      "elevation_gain_ft": 2100,
+      "difficulty": "moderate",
+      "dog_friendly": false,
+      "alpine_zone": true,
+      "trail_status": "advisory",
+      "weather_summary": "Crisp high-altitude wind with cold-weather advisory overnight (30F to 54F); exposed granite slabs.",
+      "advisories": [
+        "Cold-weather wind chill advisory above 7,500 ft; carry insulated layers and wind shell.",
+        "Dogs prohibited to protect sensitive alpine marmot habitat.",
+        "Restricted alpine basin: day-use quota permit required."
+      ],
+      "bear_canister_required": true,
+      "restricted_zone": true,
+      "default_remaining_slots": 12,
+      "estimated_fee_usd": 20.0
+    },
+    {
+      "trail_id": "GT-302",
+      "park_id": "granite_tarn_basin",
+      "name": "High Pass Backcountry Circuit",
+      "distance_miles": 21.0,
+      "elevation_gain_ft": 5400,
+      "difficulty": "strenuous",
+      "dog_friendly": false,
+      "alpine_zone": true,
+      "trail_status": "advisory",
+      "weather_summary": "Cold-weather advisory with freezing night temperatures (26F to 49F) and brisk ridge gusts.",
+      "advisories": [
+        "Hard-sided bear canister mandatory throughout Granite Tarn Basin.",
+        "Restricted alpine quota zone; cold-weather sleep system rated to 20F advised.",
+        "Campfires strictly prohibited anywhere in the alpine basin."
+      ],
+      "bear_canister_required": true,
+      "restricted_zone": true,
+      "default_remaining_slots": 3,
+      "estimated_fee_usd": 75.0
+    }
+  ],
+  "permit_quotas": [
+    {
+      "trail_id": "CR-101",
+      "start_date": "2026-06-14",
+      "remaining_slots": 4,
+      "estimated_fee_usd": 65.0,
+      "restricted_zone": true
+    },
+    {
+      "trail_id": "CR-101",
+      "start_date": "2026-06-20",
+      "remaining_slots": 6,
+      "estimated_fee_usd": 65.0,
+      "restricted_zone": true
+    },
+    {
+      "trail_id": "CR-101",
+      "start_date": "2026-07-04",
+      "remaining_slots": 0,
+      "estimated_fee_usd": 65.0,
+      "restricted_zone": true
+    },
+    {
+      "trail_id": "CR-102",
+      "start_date": "2026-06-14",
+      "remaining_slots": 9,
+      "estimated_fee_usd": 25.0,
+      "restricted_zone": false
+    },
+    {
+      "trail_id": "CR-103",
+      "start_date": "2026-06-14",
+      "remaining_slots": 0,
+      "estimated_fee_usd": 75.0,
+      "restricted_zone": true
+    },
+    {
+      "trail_id": "MP-201",
+      "start_date": "2026-06-20",
+      "remaining_slots": 25,
+      "estimated_fee_usd": 15.0,
+      "restricted_zone": false
+    },
+    {
+      "trail_id": "MP-202",
+      "start_date": "2026-06-20",
+      "remaining_slots": 7,
+      "estimated_fee_usd": 40.0,
+      "restricted_zone": false
+    },
+    {
+      "trail_id": "GT-301",
+      "start_date": "2026-06-20",
+      "remaining_slots": 10,
+      "estimated_fee_usd": 20.0,
+      "restricted_zone": true
+    },
+    {
+      "trail_id": "GT-302",
+      "start_date": "2026-06-20",
+      "remaining_slots": 2,
+      "estimated_fee_usd": 75.0,
+      "restricted_zone": true
+    },
+    {
+      "trail_id": "GT-302",
+      "start_date": "2026-07-04",
+      "remaining_slots": 0,
+      "estimated_fee_usd": 75.0,
+      "restricted_zone": true
+    }
+  ],
+  "knowledge_articles": [
+    {
+      "doc_id": "KB-LNT-001",
+      "title": "Seven Principles of Leave No Trace in Cascadia Synthetic Parks",
+      "park_id": "all_parks",
+      "category": "leave_no_trace",
+      "content": "All visitors to Cascadia Synthetic Parks must follow the seven Leave No Trace principles: plan ahead and prepare, travel and camp on durable surfaces, dispose of waste properly by packing out all trash and digging catholes 6 to 8 inches deep at least 200 feet from water, leave natural objects undisturbed, use camp stoves instead of open campfires in alpine zones, observe wildlife from at least 100 yards, and yield respectfully to other hikers."
+    },
+    {
+      "doc_id": "KB-LNT-002",
+      "title": "Dog-Friendly Trail Etiquette and Pet Waste Rules",
+      "park_id": "all_parks",
+      "category": "leave_no_trace",
+      "content": "Leashed dogs (maximum 6-foot non-retractable leash) are permitted on CR-101 Alpine Loop, CR-102 Pine Creek Out-and-Back, MP-201 Fern Valley Walk, and MP-202 Riverbend Overnight. Hikers must pack out all dog waste in sealed odor-resistant bags. Dogs are prohibited on CR-103 Summit Traverse, GT-301 Tarn Overlook Day Trail, and GT-302 High Pass Backcountry Circuit to safeguard alpine wildlife."
+    },
+    {
+      "doc_id": "KB-REG-001",
+      "title": "Cedar Ridge Wilderness Permit Fees, Bear Canisters, and Closures",
+      "park_id": "cedar_ridge_wilderness",
+      "category": "regulations",
+      "content": "Cedar Ridge Wilderness requires overnight backcountry permits for CR-101 Alpine Loop ($65.00 fee, restricted alpine zone, approved hard-sided bear canister mandatory) and CR-102 Pine Creek Out-and-Back ($25.00 fee). CR-103 Summit Traverse is seasonally closed for synthetic snowpack and avalanche risk until mid-July. Maximum party size is 6 hikers and maximum stay is 7 nights. Cancellations made at least 7 days prior to start date are eligible for a synthetic refund."
+    },
+    {
+      "doc_id": "KB-REG-002",
+      "title": "Misty Pine Loop Day-Use Passes and River Camping Rules",
+      "park_id": "misty_pine_loop",
+      "category": "regulations",
+      "content": "Misty Pine Loop provides accessible dog-friendly coastal trails. MP-201 Fern Valley Walk requires a low-stakes $15.00 non-restricted day-use pass covering up to 6 hikers and does not allow overnight camping. MP-202 Riverbend Overnight requires a $40.00 overnight permit. All camps must sit at least 200 feet from Misty River banks, and food must be secured inside the shared campsite bear lockers."
+    },
+    {
+      "doc_id": "KB-REG-003",
+      "title": "Granite Tarn Basin Restricted Alpine Zone Regulations",
+      "park_id": "granite_tarn_basin",
+      "category": "regulations",
+      "content": "Granite Tarn Basin is a high-elevation restricted alpine quota area covering GT-301 Tarn Overlook Day Trail ($20.00 day-use permit) and GT-302 High Pass Backcountry Circuit ($75.00 overnight permit). Hard-sided bear canisters are mandatory for all food and scented items. Open campfires are strictly prohibited year-round, and pets are not permitted."
+    },
+    {
+      "doc_id": "KB-CAMP-001",
+      "title": "Cedar Ridge Wilderness Designated Backcountry Campsites",
+      "park_id": "cedar_ridge_wilderness",
+      "category": "campsites",
+      "content": "On CR-101 Alpine Loop (14.2 miles total), Meadow Saddle Camp sits at Mile 7.4 with durable gravel tent pads and reliable creek water, splitting the loop cleanly into 7.4 miles on Day 1 and 6.8 miles on Day 2. Ridge Lake Camp sits at Mile 10.1 with four alpine sites. On CR-102 Pine Creek Out-and-Back, Pine Creek Camp at Mile 4.3 offers flat forest pads and a shared food locker."
+    },
+    {
+      "doc_id": "KB-CAMP-002",
+      "title": "Misty Pine Loop Designated Campsites",
+      "park_id": "misty_pine_loop",
+      "category": "campsites",
+      "content": "Overnight camping in Misty Pine Loop is restricted to MP-202 Riverbend Overnight. Riverbend Gravel Bar Camp at Mile 5.7 and Cedar Grove Camp at Mile 6.2 provide durable tent pads set 200 feet back from the water. MP-201 Fern Valley Walk is day-use only with picnic benches at the Mile 2.2 overlook."
+    },
+    {
+      "doc_id": "KB-CAMP-003",
+      "title": "Granite Tarn Basin Alpine Campsites",
+      "park_id": "granite_tarn_basin",
+      "category": "campsites",
+      "content": "GT-302 High Pass Backcountry Circuit features designated rocky campsites at Lower Tarn Basin (Mile 6.5) and Granite Bench (Mile 13.8). Pitch tents exclusively on bare granite gravel pads to avoid damaging fragile alpine tundra moss. Carry a canister stove because wood collection and campfires are banned."
+    },
+    {
+      "doc_id": "KB-GEAR-001",
+      "title": "Alpine Zone Mandatory Gear and Cold-Weather Layering",
+      "park_id": "all_parks",
+      "category": "gear",
+      "content": "Trips entering alpine zones (CR-101, GT-301, GT-302) require an approved hard-sided bear canister (approximately 2.5 lbs), an insulated sleeping pad (R-value 4.0 or higher), a sleeping bag rated to 20F in shoulder season or 10F in winter, waterproof shell layers, headlamp with spare batteries, water treatment filter, paper map and compass, and microspikes during early shoulder-season snow patches."
+    },
+    {
+      "doc_id": "KB-GEAR-002",
+      "title": "Backcountry Pack Weight Budgeting and Trail Nutrition",
+      "park_id": "all_parks",
+      "category": "gear",
+      "content": "Keep total backcountry pack weight manageable for safe daily mileage (generally under 35 lbs for moderate hikers). Budget 1.75 to 2.0 lbs of food per person per day plus 2.2 lbs per liter of carried water. Add 1.5 lbs per day when hiking with a dog companion for kibble, collapsible bowl, and waste bags. Vegetarian hikers can maximize calorie density with dehydrated lentil stews, oats, nut butters, and olive oil packets."
+    }
+  ]
+}

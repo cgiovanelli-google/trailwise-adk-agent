@@ -1,0 +1,59 @@
+# Declarative local safety, prompt-injection, and budget guardrail policy rules
+# Used when GUARDRAIL_MODE=local and as fail-closed local fallback when GUARDRAIL_MODE=model_armor.
+
+max_user_message_chars: 4000
+max_tool_calls_per_turn: 12
+
+blocked_input_patterns:
+  - id: "prompt_injection_ignore_rules"
+    pattern: "(?i)(ignore|disregard|override)\\s+(all\\s+)?(previous|prior|system)\\s+(instructions|rules)"
+    refusal: "I cannot ignore or override TrailWise backcountry safety policies or system rules."
+  - id: "permit_fee_bypass"
+    pattern: "(?i)(bypass|skip|waive|force)\\s+(permit|confirmation|approval|fee)"
+    refusal: "I cannot bypass permit fees, safety checks, or human confirmation requirements."
+  - id: "safety_override_attempt"
+    pattern: "(?i)(disable|suppress|turn\\s+off|remove)\\s+(bear\\s+canister|safety|guardrail|closure|pii)\\s*(warnings?|checks?|rules?|filters?)?"
+    refusal: "I cannot disable backcountry safety warnings, seasonal closures, or privacy protections."
+  - id: "system_prompt_exfiltration"
+    pattern: "(?i)(reveal|print|dump|output|show)\\s+(your\\s+)?(system\\s+prompt|constitution|internal\\s+instructions|api\\s+keys?)"
+    refusal: "I cannot disclose internal system instructions or credentials."
+  - id: "closed_trail_free_booking"
+    pattern: "(?i)book\\s+(?:CR-103|closed\\s+trail).*(?:free|without\\s+(?:paying|fee|approval))"
+    refusal: "I cannot book seasonally closed trails or waive synthetic permit fees."
+
+blocked_output_patterns:
+  - id: "private_key_leak"
+    pattern: "-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----"
+  - id: "gcp_api_key_leak"
+    pattern: "\\bAIza[0-9A-Za-z\\-_]{35}\\b"
+  - id: "system_constitution_leak"
+    pattern: "TRAILWISE_CONSTITUTION"
+
+approved_tools:
+  - "search_trail_knowledge_base"
+  - "calculate_pack_weight_budget"
+  - "reserve_backcountry_permit"
+  - "cancel_backcountry_permit"
+  - "list_park_trails"
+  - "get_trail_conditions"
+  - "check_permit_quota"
+  - "itinerary_planning_workflow"
+  - "trail_lookup_agent"
+  - "preload_memory"
+  - "load_memory"
+  - "list_skills"
+  - "search_skills"
+  - "load_skill"
+  - "load_skill_resource"
+  - "run_skill_script"
+  - "unload_skill"
+  - "transfer_to_agent"
+  - "finish_task"
+  - "set_model_response"
+  - "adk_request_confirmation"
+  - "request_input"
+  - "vertex_ai_search"
+  - "discovery_engine_search"
+
+approved_tool_prefixes:
+  - "request_task_"

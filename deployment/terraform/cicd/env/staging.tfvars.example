@@ -1,0 +1,13 @@
+# Synthetic placeholder Terraform variable template for the TrailWise staging deployment.
+# Copy to staging.tfvars (gitignored) and replace with your non-production GCP project IDs.
+# Never store API keys, tokens, or credentials in .tfvars files.
+
+cicd_runner_project_id = "trailwise-cicd"
+staging_project_id     = "trailwise-staging"
+prod_project_id        = "trailwise-prod"
+region                 = "us-central1"
+project_name           = "trailwise-adk-agent"
+repository_owner       = "your-github-org"
+repository_name        = "trailwise-adk-agent"
+telemetry_content_tier = "metadata_only"
+log_retention_days     = 30
